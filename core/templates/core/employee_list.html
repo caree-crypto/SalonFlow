@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}
+
+{% block title %}Employees | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">OWNER WORKSPACE</p>
+      <h1>Employees</h1>
+      <p class="subheading">Create employee accounts and set which services each person can provide.</p>
+    </div>
+    <a class="button" href="{% url 'employee-add' %}">+ Add employee</a>
+  </header>
+  <section class="panel">
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Username</th><th>Email</th><th>Qualified services</th><th>Working hours</th><th></th></tr></thead>
+        <tbody>
+          {% for employee in employees %}
+            <tr>
+              <td><strong>{{ employee.user.get_username }}</strong></td>
+              <td>{{ employee.user.email|default:"—" }}</td>
+              <td>{% for service_item in employee.services.all %}{{ service_item.name }}{% if not forloop.last %}, {% endif %}{% empty %}No services assigned{% endfor %}</td>
+              <td><a href="{% url 'working-hours' %}?employee={{ employee.pk }}">Manage hours</a></td>
+              <td><a href="{% url 'employee-edit' employee.pk %}">Edit services</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-state">No employees added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

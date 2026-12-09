@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+
+{% block title %}My profile | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">YOUR CUSTOMER ACCOUNT</p>
+      <h1>My profile</h1>
+      <p class="subheading">Keep your contact details current for appointment updates.</p>
+    </div>
+  </header>
+  <section class="panel form-panel">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div class="form-field">
+          {{ field.label_tag }}
+          {{ field }}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="form-actions">
+        <button class="button" type="submit">Save profile</button>
+        <a class="button button-secondary" href="{% url 'customer-dashboard' %}">Back to dashboard</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

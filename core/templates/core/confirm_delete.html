@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+
+{% block title %}Delete record | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">STUDIO MANAGEMENT</p>
+      <h1>Delete record?</h1>
+    </div>
+  </header>
+  <section class="panel form-panel">
+    <p>Are you sure you want to delete <strong>{{ object }}</strong>? This action cannot be undone.</p>
+    {% if object.appointments.exists %}
+      <p class="field-error">This record is linked to appointments and cannot be deleted until those appointments are removed.</p>
+      <a class="button button-secondary" href="{{ view.success_url }}">Go back</a>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+          <button class="button button-danger" type="submit">Delete</button>
+          <a class="button button-secondary" href="{{ view.success_url }}">Cancel</a>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

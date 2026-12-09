@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+
+{% block title %}Our services | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">A LITTLE CARE, JUST FOR YOU</p>
+      <h1>Our services</h1>
+      <p class="subheading">Browse available treatments and choose where you would like your service.</p>
+    </div>
+    <a class="button" href="{% url 'online-booking' %}">Book appointment</a>
+  </header>
+  <section class="service-catalog">
+    {% for item in services %}
+      <article class="panel catalog-card">
+        <span class="service-icon {% cycle 'pink' 'peach' 'purple' 'green' %}">✂</span>
+        <h2>{{ item.name }}</h2>
+        <p>{{ item.description|default:"A tailored treatment from our studio team." }}</p>
+        <div class="catalog-meta">
+          <strong>KSh {{ item.price }}</strong>
+          <span>{{ item.formatted_duration }}</span>
+        </div>
+        <a href="{% url 'online-booking' %}?service={{ item.pk }}" class="text-link">Choose this service →</a>
+      </article>
+    {% empty %}
+      <article class="panel empty-state">Our service menu is being updated. Please check back soon.</article>
+    {% endfor %}
+  </section>
+{% endblock %}

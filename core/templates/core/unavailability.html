@@ -1,0 +1,60 @@
+{% extends "core/base.html" %}
+
+{% block title %}Time off | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">{% if is_owner %}OWNER APPROVALS{% else %}EMPLOYEE REQUESTS{% endif %}</p>
+      <h1>{% if is_owner %}Time-off requests{% else %}Request time off{% endif %}</h1>
+      <p class="subheading">Pending requests temporarily block new bookings and need owner review.</p>
+    </div>
+  </header>
+  {% if form %}
+    <section class="panel form-panel">
+      <h2>Submit an unavailable period</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+          <div class="form-field">
+            {{ field.label_tag }}{{ field }}
+            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="button" type="submit">Send to owner</button>
+      </form>
+    </section>
+  {% endif %}
+  <section class="panel">
+    <div class="table-wrapper">
+      <table>
+        <thead><tr>{% if is_owner %}<th>Employee</th>{% endif %}<th>Unavailable</th><th>Reason</th><th>Status</th>{% if is_owner %}<th>Action</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for item in requests %}
+            <tr>
+              {% if is_owner %}<td>{{ item.employee.user.get_username }}</td>{% endif %}
+              <td>{{ item.starts_at|date:"D, M j, Y g:i A" }} – {{ item.ends_at|date:"D, M j, Y g:i A" }}</td>
+              <td>{{ item.reason }}</td>
+              <td><span class="status {{ item.status }}">{{ item.get_status_display }}</span></td>
+              {% if is_owner %}
+                <td class="actions">
+                  {% if item.status == "pending" %}
+                    <form method="post" action="{% url 'unavailability-review' item.pk %}">
+                      {% csrf_token %}<button class="text-button" name="action" value="approve" type="submit">Approve</button>
+                    </form>
+                    <form method="post" action="{% url 'unavailability-review' item.pk %}">
+                      {% csrf_token %}<button class="text-button danger-link" name="action" value="decline" type="submit">Decline</button>
+                    </form>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="{% if is_owner %}5{% else %}3{% endif %}" class="empty-state">No time-off requests.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

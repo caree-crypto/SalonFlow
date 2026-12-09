@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+
+{% block title %}Team calendar | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading calendar-heading">
+    <div>
+      <p class="eyebrow">SHARED TEAM SCHEDULE</p>
+      <h1>Appointments calendar</h1>
+      <p class="subheading">All active appointments, grouped by day and assigned employee.</p>
+    </div>
+    <div class="calendar-navigation">
+      <a class="button button-secondary" href="?week={{ previous_week|date:'Y-m-d' }}">← Previous</a>
+      <strong>{{ week_start|date:"M j" }} – {{ week_end|date:"M j, Y" }}</strong>
+      <a class="button button-secondary" href="?week={{ next_week|date:'Y-m-d' }}">Next →</a>
+    </div>
+  </header>
+  <section class="calendar-week" aria-label="Appointments for the selected week">
+    {% for day in days %}
+      <article class="calendar-day">
+        <h2>{{ day.date|date:"D, M j" }}</h2>
+        {% for appointment in day.appointments %}
+          <div class="calendar-event status-border-{{ appointment.status }}">
+            <strong>{{ appointment.appointment_date|date:"g:i A" }} · {{ appointment.service.name }}</strong>
+            <small>{{ appointment.service.formatted_duration }}</small>
+            <small>
+              {% if appointment.assigned_employee %}
+                {{ appointment.assigned_employee.user.get_username }}
+              {% else %}
+                Unassigned
+              {% endif %}
+            </small>
+            {% if is_owner or appointment.assigned_employee.user_id == user.id %}
+              <small>{{ appointment.customer.name }} · {{ appointment.get_status_display }}</small>
+            {% else %}
+              <small>{{ appointment.get_status_display }}</small>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="calendar-empty">No appointments</p>
+        {% endfor %}
+      </article>
+    {% endfor %}
+  </section>
+{% endblock %}

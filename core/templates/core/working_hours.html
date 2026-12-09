@@ -1,0 +1,64 @@
+{% extends "core/base.html" %}
+
+{% block title %}Working hours | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">RECURRING WEEKLY AVAILABILITY</p>
+      <h1>Working hours</h1>
+      <p class="subheading">Customers can book only when you are scheduled and have enough time for the service.</p>
+    </div>
+  </header>
+  {% if is_owner %}
+    <form class="employee-picker" method="get">
+      <label for="employee">Employee schedule</label>
+      <select id="employee" name="employee">
+        {% for item in employees %}
+          <option value="{{ item.pk }}" {% if employee.pk == item.pk %}selected{% endif %}>{{ item.user.get_username }}</option>
+        {% endfor %}
+      </select>
+      <button class="button button-secondary" type="submit">View schedule</button>
+    </form>
+  {% endif %}
+  {% if employee %}
+    <section class="content-grid availability-grid">
+      <article class="panel">
+        <div class="panel-heading">
+          <div><h2>{{ employee.user.get_username }}'s weekly shifts</h2><p>Each shift repeats every week.</p></div>
+        </div>
+        {% for shift in working_hours %}
+          <div class="service-item">
+            <div class="service-info">
+              <strong>{{ shift.get_weekday_display }}</strong>
+              <small>{{ shift.starts_at|time:"g:i A" }} – {{ shift.ends_at|time:"g:i A" }}</small>
+            </div>
+            <form method="post" action="{% url 'working-hour-delete' shift.pk %}">
+              {% csrf_token %}
+              <button class="text-button danger-link" type="submit">Remove</button>
+            </form>
+          </div>
+        {% empty %}
+          <p class="empty-state">No weekly hours saved. This employee will not appear as available for bookings.</p>
+        {% endfor %}
+      </article>
+      <article class="panel form-panel">
+        <h2>Add a weekly shift</h2>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if is_owner %}<input type="hidden" name="employee" value="{{ employee.pk }}" />{% endif %}
+          {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+          {% for field in form %}
+            <div class="form-field">
+              {{ field.label_tag }}{{ field }}
+              {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+          {% endfor %}
+          <button class="button" type="submit">Add shift</button>
+        </form>
+      </article>
+    </section>
+  {% else %}
+    <section class="panel"><p class="empty-state">Add an employee account before setting working hours.</p></section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}
+
+{% block title %}Create account | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">YOUR OWN STUDIO DASHBOARD</p>
+      <h1>Create a customer account</h1>
+      <p class="subheading">Save appointments and keep your visit history together. Earlier guest bookings remain saved for staff to verify and associate with your account.</p>
+    </div>
+  </header>
+  <section class="panel form-panel">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div class="form-field">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="button" type="submit">Create account</button>
+    </form>
+    <p class="booking-note">Already have an account? <a href="{% url 'login' %}">Sign in</a>.</p>
+  </section>
+{% endblock %}

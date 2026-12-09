@@ -1,0 +1,134 @@
+{% extends "core/base.html" %}
+
+{% block title %}Book an appointment | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">YOUR NEXT VISIT STARTS HERE</p>
+      <h1>Book an appointment</h1>
+      <p class="subheading">
+        {% if customer_profile %}
+          Choose a service and time. Your appointment will be saved to your account.
+        {% else %}
+          No account required. Create an account if you'd like a private dashboard
+          with your appointments and booking history.
+        {% endif %}
+      </p>
+    </div>
+  </header>
+
+  <section class="panel form-panel booking-form-panel">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% for field in form %}
+        <div class="form-field{% if field.name == 'home_address' or field.name == 'maps_url' %} home-location-field{% endif %}"{% if field.name == "home_address" or field.name == "maps_url" %} data-home-location-field hidden{% endif %}>
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          {% if field.name == "service" %}
+            <div class="booking-slot-date">
+              <label for="booking-slot-date">Choose a date to view available times</label>
+              <input id="booking-slot-date" type="date" />
+            </div>
+          {% endif %}
+          {% if field.name == "appointment_date" %}
+            <div class="available-slot-list" id="available-slots" aria-live="polite">
+              Choose a service and date to see available times.
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <div class="form-actions">
+        <button class="button" type="submit">Request appointment</button>
+        <a class="button button-secondary" href="{% url 'service-catalog' %}">Back to services</a>
+      </div>
+    </form>
+
+    <p class="booking-note">
+      Your booking will be marked pending until the studio confirms it.
+      For a home visit, enter your address or share a Google Maps link. In Google Maps,
+      open your location, tap <strong>Share</strong>, then copy and paste the link.
+    </p>
+  </section>
+  <script>
+    const locationField = document.getElementById("id_location");
+    const homeLocationFields = document.querySelectorAll("[data-home-location-field]");
+    const serviceField = document.getElementById("id_service");
+    const appointmentDateField = document.getElementById("id_appointment_date");
+    const slotDateField = document.getElementById("booking-slot-date");
+    const availableSlots = document.getElementById("available-slots");
+    const slotsUrl = "{% url 'booking-slots' %}";
+
+    function updateHomeLocationFields() {
+      const isHomeVisit = locationField.value === "home";
+      homeLocationFields.forEach((field) => {
+        field.hidden = !isHomeVisit;
+      });
+    }
+
+    locationField.addEventListener("change", updateHomeLocationFields);
+    updateHomeLocationFields();
+
+    async function loadAvailableSlots() {
+      const selectedDate = slotDateField.value;
+      if (!serviceField.value || !selectedDate) {
+        availableSlots.textContent = "Choose a service and date to see available times.";
+        return;
+      }
+
+      availableSlots.textContent = "Loading available times…";
+      try {
+        const query = new URLSearchParams({
+          service: serviceField.value,
+          date: selectedDate,
+        });
+        const response = await fetch(`${slotsUrl}?${query}`);
+        if (!response.ok) {
+          throw new Error("Could not load available times.");
+        }
+        const result = await response.json();
+        availableSlots.replaceChildren();
+        if (!result.slots.length) {
+          availableSlots.textContent = "No employees are available on this date. Please choose another date.";
+          return;
+        }
+
+        const prompt = document.createElement("p");
+        prompt.textContent = "Available start times:";
+        availableSlots.append(prompt);
+        result.slots.forEach((slot) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "slot-button";
+          button.textContent = slot.label;
+          button.addEventListener("click", () => {
+            appointmentDateField.value = `${selectedDate}T${slot.value}`;
+          });
+          availableSlots.append(button);
+        });
+      } catch (error) {
+        availableSlots.textContent = "Available times could not be loaded. Please try again.";
+      }
+    }
+
+    serviceField.addEventListener("change", loadAvailableSlots);
+    slotDateField.addEventListener("change", loadAvailableSlots);
+    appointmentDateField.addEventListener("change", () => {
+      if (appointmentDateField.value) {
+        slotDateField.value = appointmentDateField.value.slice(0, 10);
+        loadAvailableSlots();
+      }
+    });
+    if (appointmentDateField.value) {
+      slotDateField.value = appointmentDateField.value.slice(0, 10);
+    }
+    if (serviceField.value && slotDateField.value) {
+      loadAvailableSlots();
+    }
+  </script>
+{% endblock %}

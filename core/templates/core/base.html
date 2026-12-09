@@ -1,0 +1,87 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Terry's Beauty Studio{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'core/style.css' %}" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a href="{% if user.is_authenticated and user.is_staff %}{% url 'home' %}{% elif user.is_authenticated %}{% url 'customer-dashboard' %}{% else %}{% url 'service-catalog' %}{% endif %}" class="brand">
+          <span class="brand-icon">T</span>
+          <span>Terry's <small>BEAUTY STUDIO</small></span>
+        </a>
+
+        <p class="menu-label">MAIN MENU</p>
+        <nav>
+          {% if user.is_authenticated and user.is_staff %}
+            <a href="{% url 'home' %}" class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}">◫ <span>Staff dashboard</span></a>
+            <a href="{% url 'appointments' %}" class="nav-link{% if 'appointment' in request.resolver_match.url_name %} active{% endif %}">▦ <span>Appointments</span></a>
+            <a href="{% url 'weekly-calendar' %}" class="nav-link{% if request.resolver_match.url_name == 'weekly-calendar' %} active{% endif %}">▦ <span>Team calendar</span></a>
+            <a href="{% url 'working-hours' %}" class="nav-link{% if request.resolver_match.url_name == 'working-hours' %} active{% endif %}">◷ <span>Working hours</span></a>
+            <a href="{% url 'unavailability' %}" class="nav-link{% if request.resolver_match.url_name == 'unavailability' %} active{% endif %}">↶ <span>Time off</span></a>
+            {% if user.is_superuser or user.staff_profile.role == "owner" %}
+              <a href="{% url 'employees' %}" class="nav-link{% if 'employee' in request.resolver_match.url_name %} active{% endif %}">♙ <span>Employees</span></a>
+              <a href="{% url 'customers' %}" class="nav-link{% if 'customer' in request.resolver_match.url_name %} active{% endif %}">♙ <span>Customers</span></a>
+              <a href="{% url 'services' %}" class="nav-link{% if request.resolver_match.url_name == 'services' or 'service-' in request.resolver_match.url_name %} active{% endif %}">✂ <span>Manage services</span></a>
+              <a href="{% url 'service-add' %}" class="nav-link">＋ <span>Add a service</span></a>
+              <a href="{% url 'online-booking' %}" class="nav-link">↗ <span>Customer booking page</span></a>
+            {% endif %}
+          {% elif user.is_authenticated %}
+            <a href="{% url 'customer-dashboard' %}" class="nav-link{% if request.resolver_match.url_name == 'customer-dashboard' %} active{% endif %}">◫ <span>My dashboard</span></a>
+            <a href="{% url 'online-booking' %}" class="nav-link">▦ <span>Book appointment</span></a>
+            <a href="{% url 'service-catalog' %}" class="nav-link{% if request.resolver_match.url_name == 'service-catalog' %} active{% endif %}">✂ <span>Our services</span></a>
+            <a href="{% url 'customer-profile' %}" class="nav-link{% if request.resolver_match.url_name == 'customer-profile' %} active{% endif %}">♙ <span>My profile</span></a>
+          {% else %}
+            <a href="{% url 'service-catalog' %}" class="nav-link">✂ <span>Our services</span></a>
+            <a href="{% url 'online-booking' %}" class="nav-link">▦ <span>Book appointment</span></a>
+            <a href="{% url 'login' %}" class="nav-link">↗ <span>Sign in</span></a>
+            <a href="{% url 'customer-register' %}" class="nav-link">＋ <span>Create account</span></a>
+          {% endif %}
+        </nav>
+
+        <div class="sidebar-bottom">
+          {% if user.is_authenticated %}
+            <div class="sidebar-account">
+              <span class="account-avatar">{% if user.is_staff %}S{% else %}{{ user.salon_customer.name|default:user.get_username|first|upper }}{% endif %}</span>
+              <div class="account-details">
+                {% if user.is_staff %}
+                  <strong>Staff account</strong>
+                  <small>{{ user.get_username }}</small>
+                {% else %}
+                  <strong>{{ user.salon_customer.name|default:user.get_username }}</strong>
+                  <small>Customer account</small>
+                {% endif %}
+              </div>
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="signout-button" type="submit"><span aria-hidden="true">↗</span> Sign out</button>
+              </form>
+            </div>
+          {% endif %}
+          <div class="sidebar-credit">
+            <p>YOUR BUSINESS, BEAUTIFULLY ORGANIZED.</p>
+            <span>Made for Terry's Beauty Studio ♡</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        {% if messages %}
+          <div class="messages" role="status">
+            {% for message in messages %}
+              <p class="message {{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+        <footer>
+          <p>© {% now "Y" %} Terry's Beauty Studio · Made with care ♡</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

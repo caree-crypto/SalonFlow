@@ -1,0 +1,132 @@
+{% extends "core/base.html" %}
+
+{% block title %}My dashboard | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">YOUR BEAUTY STUDIO ACCOUNT</p>
+      <h1>Welcome, {{ profile.name }} <span>♡</span></h1>
+      <p class="subheading">Manage your visits, discover services and keep your details up to date.</p>
+    </div>
+    <a class="button" href="{% url 'online-booking' %}">+ Book a service</a>
+  </header>
+
+  <section class="welcome-banner">
+    <div>
+      <p class="eyebrow">YOUR STUDIO, YOUR WAY</p>
+      <h2>A little time for yourself.</h2>
+      <p>Book at the salon or request a visit at home. The studio will confirm your appointment.</p>
+    </div>
+    <div class="banner-decoration">✿</div>
+  </section>
+
+  <section class="stats-grid customer-stats">
+    <article class="stat-card">
+      <div class="stat-top"><span>Upcoming visits</span><span class="stat-icon pink">▦</span></div>
+      <h3>{{ upcoming_appointments.count }}</h3>
+      <p>Appointments still to come</p>
+    </article>
+    <article class="stat-card">
+      <div class="stat-top"><span>Completed visits</span><span class="stat-icon green">♡</span></div>
+      <h3>{{ completed_visits }}</h3>
+      <p>Visit history for future loyalty rewards</p>
+    </article>
+    <article class="stat-card">
+      <div class="stat-top"><span>All bookings</span><span class="stat-icon purple">✧</span></div>
+      <h3>{{ booking_count }}</h3>
+      <p>Saved to your account</p>
+    </article>
+  </section>
+
+  <section class="content-grid customer-content-grid">
+    <article class="panel">
+      <div class="panel-heading">
+        <div><h2>Upcoming appointments</h2><p>Track confirmation and request a cancellation if needed.</p></div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Date</th><th>Service</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for appointment in upcoming_appointments %}
+              <tr>
+                <td>{{ appointment.appointment_date|date:"D, M j · g:i A" }}</td>
+                <td><strong>{{ appointment.service.name }}</strong></td>
+                <td>
+                  {{ appointment.get_location_display }}
+                  {% if appointment.home_address %}<br /><small>{{ appointment.home_address }}</small>{% endif %}
+                  {% if appointment.maps_url %}<br /><a class="text-link" href="{{ appointment.maps_url }}" target="_blank" rel="noopener noreferrer">Open map</a>{% endif %}
+                </td>
+                <td>
+                  <span class="status {{ appointment.status }}">{{ appointment.get_status_display }}</span>
+                  {% if appointment.cancellation_requested %}<br /><small>Cancellation requested</small>{% endif %}
+                </td>
+                <td>
+                  {% if appointment.status == "pending" or appointment.status == "confirmed" %}
+                    {% if not appointment.cancellation_requested %}
+                      <form method="post" action="{% url 'appointment-cancel-request' appointment.pk %}">
+                        {% csrf_token %}<button class="text-button danger-link" type="submit">Request cancellation</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="empty-state">No upcoming appointments. <a href="{% url 'online-booking' %}">Book your next visit</a>.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel customer-profile-card">
+      <div class="panel-heading"><div><h2>My details</h2><p>Contact information for your bookings.</p></div><a href="{% url 'customer-profile' %}" class="text-link">Edit</a></div>
+      <p><strong>{{ profile.name }}</strong></p>
+      <p>{{ profile.email|default:"No email added" }}</p>
+      <p>{{ profile.phone }}</p>
+      <a class="button button-secondary" href="{% url 'customer-profile' %}">Update profile</a>
+    </article>
+  </section>
+
+  <section class="panel dashboard-section">
+    <div class="panel-heading">
+      <div><h2>Booking history</h2><p>Your past visits stay here for your records and future loyalty rewards.</p></div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Date</th><th>Service</th><th>Location</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for appointment in appointment_history %}
+            <tr>
+              <td>{{ appointment.appointment_date|date:"M j, Y · g:i A" }}</td>
+              <td>{{ appointment.service.name }}</td>
+              <td>{{ appointment.get_location_display }}</td>
+              <td><span class="status {{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="empty-state">Your completed visits will appear here.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="dashboard-section">
+    <div class="panel-heading">
+      <div><h2>Explore services</h2><p>Available treatments at the studio or from the comfort of home.</p></div>
+      <a href="{% url 'service-catalog' %}" class="text-link">View all services →</a>
+    </div>
+    <div class="service-catalog">
+      {% for item in services|slice:":3" %}
+        <article class="panel catalog-card">
+          <h2>{{ item.name }}</h2>
+          <p>{{ item.description|default:"A tailored treatment from our studio team." }}</p>
+          <div class="catalog-meta"><strong>KSh {{ item.price }}</strong><span>{{ item.formatted_duration }}</span></div>
+          <a href="{% url 'online-booking' %}" class="text-link">Book this service →</a>
+        </article>
+      {% empty %}
+        <p class="empty-state">No services are currently available.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

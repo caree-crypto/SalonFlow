@@ -1,0 +1,247 @@
+{% extends "core/base.html" %}
+
+{% block title %}Dashboard | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">STAFF WORKSPACE</p>
+      <h1>Studio overview <span>♡</span></h1>
+      <p class="subheading">
+        {% if is_owner %}Oversee the team and review today's studio operations.{% else %}Review your assigned bookings and keep your availability current.{% endif %}
+      </p>
+    </div>
+    <div class="header-actions">
+      <a class="button button-secondary" href="{% url 'weekly-calendar' %}">Team calendar</a>
+      {% if is_owner %}
+        <a class="button button-secondary" href="{% url 'services' %}">Manage services</a>
+        <a class="button" href="{% url 'service-add' %}">+ Add service</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <section class="welcome-banner">
+    <div>
+      <p class="eyebrow">WELCOME TO YOUR DASHBOARD</p>
+      <h2>Beauty begins with great care.</h2>
+      {% if is_owner %}
+        <p>Oversee the team, review bookings, and keep the service menu up to date.</p>
+      {% else %}
+        <p>Review and confirm bookings assigned to you, and keep your availability up to date.</p>
+      {% endif %}
+    </div>
+    <div class="banner-decoration">✿</div>
+  </section>
+
+  <section class="section-heading">
+    <div>
+      <h2>Today's overview</h2>
+      <p>A quick look at your studio for {{ today|date:"l, F j" }}.</p>
+    </div>
+    <span class="date-pill">{{ today|date:"M j, Y" }}</span>
+  </section>
+
+  <section class="stats-grid">
+    <article class="stat-card">
+      <div class="stat-top">
+        <span>Appointments</span>
+        <span class="stat-icon pink">▦</span>
+      </div>
+      <h3>{{ appointments_today }}</h3>
+      <p>Bookings scheduled today</p>
+    </article>
+    {% if is_owner %}
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Customers today</span>
+          <span class="stat-icon peach">♙</span>
+        </div>
+        <h3>{{ customers_today }}</h3>
+        <p>Unique customers expected</p>
+      </article>
+    {% endif %}
+    <article class="stat-card">
+      <div class="stat-top">
+        <span>Pending</span>
+        <span class="stat-icon green">◷</span>
+      </div>
+      <h3>{{ pending_appointments }}</h3>
+      <p>Appointments to confirm</p>
+    </article>
+    {% if is_owner %}
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Services</span>
+          <span class="stat-icon purple">✂</span>
+        </div>
+        <h3>{{ service_count }}</h3>
+        <p>Available services</p>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Customers</span>
+          <span class="stat-icon peach">♙</span>
+        </div>
+        <h3>{{ customer_count }}</h3>
+        <p>Customer records</p>
+      </article>
+    {% endif %}
+    <article class="stat-card">
+      <div class="stat-top">
+        <span>Cancellation requests</span>
+        <span class="stat-icon pink">↶</span>
+      </div>
+      <h3>{{ cancellation_requests }}</h3>
+      <p>Need staff review</p>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel appointments-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Upcoming appointments</h2>
+          <p>Your next scheduled visits.</p>
+        </div>
+        <a href="{% url 'appointments' %}" class="text-link">View all →</a>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Service</th>
+              <th>Date &amp; time</th>
+              <th>Location</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appointment in upcoming_appointments %}
+              <tr>
+                <td>
+                  {% if is_owner or appointment.assigned_employee.user_id == user.id %}
+                    <strong>{{ appointment.customer.name }}</strong>
+                  {% else %}
+                    <strong>Appointment</strong>
+                  {% endif %}
+                </td>
+                <td>{{ appointment.service.name }}<br /><small>{{ appointment.service.formatted_duration }}{% if appointment.assigned_employee %} · {{ appointment.assigned_employee.user.get_username }}{% else %} · Unassigned{% endif %}</small></td>
+                <td>{{ appointment.appointment_date|date:"M j, g:i A" }}</td>
+                <td>
+                  {{ appointment.get_location_display }}
+                  {% if is_owner or appointment.assigned_employee.user_id == user.id %}
+                    {% if appointment.home_address %}<br /><small>{{ appointment.home_address }}</small>{% endif %}
+                    {% if appointment.maps_url %}<br /><a class="text-link" href="{{ appointment.maps_url }}" target="_blank" rel="noopener noreferrer">Open map</a>{% endif %}
+                  {% endif %}
+                </td>
+                <td><span class="status {{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="empty-state">No upcoming appointments.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    {% if is_owner %}
+      <article class="panel services-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Service menu</h2>
+          <p>Your most-booked available services.</p>
+        </div>
+        <a href="{% url 'services' %}" class="text-link">Manage</a>
+      </div>
+      {% for item in services %}
+        <div class="service-item">
+          <span class="service-icon {% cycle 'pink' 'peach' 'purple' 'green' %}">✂</span>
+          <div class="service-info">
+            <strong>{{ item.name }}</strong>
+            <small>KSh {{ item.price }} · {{ item.appointment_count }} booking{{ item.appointment_count|pluralize }}</small>
+          </div>
+        </div>
+      {% empty %}
+        <p class="empty-state">No services yet. <a href="{% url 'service-add' %}">Add your first service</a>.</p>
+      {% endfor %}
+      </article>
+    {% endif %}
+  </section>
+
+  <section class="panel staff-queue">
+    <div class="panel-heading">
+      <div>
+        <h2>Booking requests to review</h2>
+        <p>Confirm or decline pending customer requests.</p>
+      </div>
+      <a href="{% url 'appointments' %}" class="text-link">All appointments →</a>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th>Customer</th><th>Service</th><th>Date &amp; time</th><th>Location</th><th>Request</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for appointment in pending_bookings %}
+            <tr>
+              <td>
+                {% if is_owner or appointment.assigned_employee.user_id == user.id %}
+                  <strong>{{ appointment.customer.name }}</strong><br /><small>{{ appointment.customer.phone }}</small>
+                {% else %}
+                  <strong>Appointment</strong>
+                {% endif %}
+              </td>
+              <td>{{ appointment.service.name }}<br /><small>{{ appointment.service.formatted_duration }} · {% if appointment.assigned_employee %}{{ appointment.assigned_employee.user.get_username }}{% else %}Unassigned{% endif %}</small></td>
+              <td>{{ appointment.appointment_date|date:"M j, g:i A" }}</td>
+              <td>
+                {{ appointment.get_location_display }}
+                {% if is_owner or appointment.assigned_employee.user_id == user.id %}
+                  {% if appointment.home_address %}<br /><small>{{ appointment.home_address }}</small>{% endif %}
+                  {% if appointment.maps_url %}<br /><a class="text-link" href="{{ appointment.maps_url }}" target="_blank" rel="noopener noreferrer">Open map</a>{% endif %}
+                {% endif %}
+              </td>
+              <td>{% if appointment.cancellation_requested %}<span class="status cancelled">Cancellation requested</span>{% else %}<span class="status pending">Awaiting confirmation</span>{% endif %}</td>
+              <td class="actions">
+                {% if is_owner or appointment.assigned_employee.user_id == user.id %}
+                  {% if appointment.cancellation_requested %}
+                    {% if is_owner %}
+                      {% if appointment.assigned_employee %}
+                        <form method="post" action="{% url 'appointment-action' appointment.pk %}">
+                          {% csrf_token %}<button class="text-button" name="action" value="keep" type="submit">Keep &amp; confirm</button>
+                        </form>
+                      {% else %}
+                        <span class="muted">Assign an employee before keeping</span>
+                        <a href="{% url 'appointment-edit' appointment.pk %}">Details</a>
+                      {% endif %}
+                      <form method="post" action="{% url 'appointment-action' appointment.pk %}">
+                        {% csrf_token %}<button class="text-button danger-link" name="action" value="cancel" type="submit">Approve cancellation</button>
+                      </form>
+                    {% else %}
+                      <span class="muted">Awaiting owner review</span>
+                    {% endif %}
+                  {% else %}
+                    {% if appointment.assigned_employee or is_owner %}
+                      {% if appointment.assigned_employee %}
+                        <form method="post" action="{% url 'appointment-action' appointment.pk %}">
+                          {% csrf_token %}<button class="text-button" name="action" value="confirm" type="submit">Confirm</button>
+                        </form>
+                      {% else %}
+                        <span class="muted">Assign an employee first</span>
+                      {% endif %}
+                      {% if is_owner %}<a href="{% url 'appointment-edit' appointment.pk %}">Details</a>{% endif %}
+                    {% endif %}
+                  {% endif %}
+                {% else %}
+                  <span class="muted">Assigned to another employee</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty-state">No pending booking requests.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

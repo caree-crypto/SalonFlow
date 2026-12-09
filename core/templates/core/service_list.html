@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+
+{% block title %}Services | Terry's Beauty Studio{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">WHAT YOUR STUDIO OFFERS</p>
+      <h1>Services</h1>
+      <p class="subheading">Manage the service menu, pricing and availability.</p>
+    </div>
+    <a class="button" href="{% url 'service-add' %}">+ Add service</a>
+  </header>
+  <section class="panel">
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Price</th><th>Duration</th><th>Availability</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for item in services %}
+            <tr>
+              <td><strong>{{ item.name }}</strong>{% if item.description %}<br /><small>{{ item.description }}</small>{% endif %}</td>
+              <td>KSh {{ item.price }}</td>
+              <td>{{ item.formatted_duration }}</td>
+              <td>{% if item.is_available %}<span class="status confirmed">Available</span>{% else %}<span class="status cancelled">Unavailable</span>{% endif %}</td>
+              <td class="actions">
+                <a href="{% url 'service-edit' item.pk %}">Edit</a>
+                <a href="{% url 'service-delete' item.pk %}">Delete</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-state">No services yet. <a href="{% url 'service-add' %}">Add your first service</a>.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}
